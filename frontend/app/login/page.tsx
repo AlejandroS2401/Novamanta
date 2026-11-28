@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 interface CredencialUsuario {
@@ -71,12 +72,12 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#1C1A17] text-[#FAF7F2] flex flex-col justify-between px-6 py-8">
       {/* Encabezado */}
       <div className="max-w-6xl w-full mx-auto flex justify-between items-center">
-        <a
+        <Link
           href="/"
           className="text-xs uppercase tracking-[0.2em] text-[#C59B5F] hover:underline"
         >
           ← Volver al inicio
-        </a>
+        </Link>
         <span className="font-serif text-xl tracking-[0.22em] uppercase">
           SILPANCHERÍA EL VALLE
         </span>

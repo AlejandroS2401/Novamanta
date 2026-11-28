@@ -60,12 +60,11 @@ export default function HomePage() {
             >
               {lang}
             </button>
-            <a
-  href="/login"
-  className="text-xs tracking-widest uppercase px-4 py-2 border border-[#C59B5F] text-[#C59B5F] hover:bg-[#C59B5F] hover:text-[#1C1A17] transition font-medium"
->
-  Iniciar Sesión
-</a>
+            <a href="/login"
+              className="text-xs tracking-widest uppercase px-4 py-2 border border-[#C59B5F] text-[#C59B5F] hover:bg-[#C59B5F] hover:text-[#1C1A17] transition font-medium"
+            >
+            Iniciar Sesión
+            </a>
           </div>
 
           {/* Botón Menú Móvil */}
@@ -338,7 +337,7 @@ export default function HomePage() {
         </div>
 
         <div className="max-w-7xl mx-auto pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#E5DEC9]/50 gap-4">
-          <p>© {new Date().getFullYear()} Novamanta. Todos los derechos reservados.</p>
+          <p>© 2026 Novamanta. Todos los derechos reservados.</p>
           <div className="flex gap-4">
             {actionLinks.map((a) => (
               <a key={a.label} href={a.href} className="hover:text-[#FAF7F2]">
