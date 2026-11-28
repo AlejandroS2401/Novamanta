@@ -1,0 +1,24 @@
+{
+  "name": "novamanta",
+  "version": "1.0.0",
+  "description": "Repositorio creado para la hackathon",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AlejandroS2401/Novamanta.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/AlejandroS2401/Novamanta/issues"
+  },
+  "homepage": "https://github.com/AlejandroS2401/Novamanta#readme",
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}
