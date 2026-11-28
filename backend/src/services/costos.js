@@ -1,4 +1,3 @@
-// Reglas DETERMINISTAS de costeo (sin IA)
 const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
 const costoPorUnidadBase = (ins, precio) => (precio ?? ins.precioCompra) / ins.factor;
