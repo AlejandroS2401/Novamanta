@@ -61,12 +61,10 @@ export default function HomePage() {
               {lang}
             </button>
             <a
-  href="/operaciones"
-  target="_blank"
-  rel="noopener noreferrer"
-  className="text-xs tracking-widest uppercase px-3 py-1.5 border border-[#C59B5F]/60 text-[#C59B5F] hover:bg-[#C59B5F] hover:text-[#1C1A17] transition"
+  href="/login"
+  className="text-xs tracking-widest uppercase px-4 py-2 border border-[#C59B5F] text-[#C59B5F] hover:bg-[#C59B5F] hover:text-[#1C1A17] transition font-medium"
 >
-  Personal / Admin
+  Iniciar Sesión
 </a>
           </div>
 
