@@ -1,9 +1,10 @@
 /**
  * DATOS SEMILLA — equivalentes a los 7 archivos del paquete del hackathon.
- * ⚠️ Reemplaza los valores con los del paquete oficial si difieren.
  * Calibrados para que el caso práctico dé exactamente:
  *   carne de res = 440 g  y  naranja fresca = 500 g tras los 3 pedidos.
  */
+
+const { pool } = require('../db');
 
 function mulberry32(a) {
   return function () {
@@ -30,8 +31,7 @@ const menu = [
   { id: 'BEB-02', nombre: 'Soda', area: 'Barra', precio: 8 },
 ];
 
-// 03_Proveedores + 05_Inventario (precioCompra en Bs por unidadCompra)
-// factor: cuántas unidades base (g/ml/unid) tiene la unidad de compra
+// 03_Proveedores + 05_Inventario
 const insumos = [
   { id: 'INS-01', nombre: 'Carne de res', unidad: 'g', unidadCompra: 'kg', factor: 1000, precioCompra: 48, proveedorId: 'PROV-01', stock: 2440, minimo: 500 },
   { id: 'INS-02', nombre: 'Arroz', unidad: 'g', unidadCompra: 'kg', factor: 1000, precioCompra: 8, proveedorId: 'PROV-02', stock: 20000, minimo: 3000 },
@@ -54,7 +54,7 @@ const proveedores = [
   { id: 'PROV-03', nombre: 'Distribuidora Valle' },
 ];
 
-// 02_Recetas (cantidades en g / ml / unid)
+// 02_Recetas
 const recetas = {
   'PLT-01': [
     { insumoId: 'INS-01', cantidad: 140 }, { insumoId: 'INS-02', cantidad: 150 },
@@ -81,8 +81,8 @@ const recetas = {
 // 04_Precios_Historicos
 function buildPreciosHistoricos() {
   const mult = {
-    'INS-01': [0.9167, 0.9583, 1], // 44 -> 46 -> 48
-    'INS-10': [0.8, 0.88, 1],      // naranja en alza
+    'INS-01': [0.9167, 0.9583, 1],
+    'INS-10': [0.8, 0.88, 1],
   };
   const fechas = [-60, -30, -14];
   const out = [];
@@ -95,11 +95,11 @@ function buildPreciosHistoricos() {
   return out;
 }
 
-// 06_Pedidos_Ventas (historial) — demanda diaria base por producto y factor por día de semana
+// 06_Pedidos_Ventas (historial)
 function buildVentasHistoricas() {
   const rng = mulberry32(2026);
   const base = { 'PLT-01': 20, 'PLT-02': 12, 'PLT-03': 6, 'BEB-01': 14, 'BEB-02': 10 };
-  const dow = [1.3, 0.8, 0.8, 0.9, 1.0, 1.2, 1.35]; // dom..sáb
+  const dow = [1.3, 0.8, 0.8, 0.9, 1.0, 1.2, 1.35];
   const out = [];
   for (let d = -21; d <= -1; d++) {
     const fecha = isoDia(d);
@@ -152,4 +152,72 @@ function buildSeed() {
   };
 }
 
-module.exports = { buildSeed };
+async function syncSeedToNeon() {
+  const data = buildSeed();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    await client.query('TRUNCATE TABLE pedido_items, pedidos, mermas, precios_historicos, recetas, menu, inventario, proveedores RESTART IDENTITY CASCADE');
+
+    for (const p of data.proveedores) {
+      await client.query('INSERT INTO proveedores (id, nombre) VALUES ($1, $2)', [p.id, p.nombre]);
+    }
+
+    for (const i of data.insumos) {
+      const inv = data.inventario[i.id];
+      const costoUnitarioBase = i.precioCompra / i.factor;
+      await client.query(
+        'INSERT INTO inventario (id, nombre, unidad, stock_actual, stock_minimo, costo_unitario, proveedor_id) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [i.id, i.nombre, i.unidad, inv.stock, inv.minimo, costoUnitarioBase, i.proveedorId]
+      );
+    }
+
+    for (const m of data.menu) {
+      const categoria = m.area === 'Cocina' ? 'Plato' : 'Bebida';
+      await client.query(
+        'INSERT INTO menu (id, nombre, categoria, area_destino, precio_venta) VALUES ($1, $2, $3, $4, $5)',
+        [m.id, m.nombre, categoria, m.area, m.precio]
+      );
+    }
+
+    for (const [prodId, items] of Object.entries(data.recetas)) {
+      for (const r of items) {
+        await client.query(
+          'INSERT INTO recetas (producto_id, insumo_id, cantidad, solo_para_llevar) VALUES ($1, $2, $3, $4)',
+          [prodId, r.insumoId, r.cantidad, false]
+        );
+      }
+      if (prodId.startsWith('PLT')) {
+        await client.query(
+          'INSERT INTO recetas (producto_id, insumo_id, cantidad, solo_para_llevar) VALUES ($1, $2, $3, $4)',
+          [prodId, 'INS-13', 1, true]
+        );
+      }
+    }
+
+    for (const ph of data.preciosHistoricos) {
+      await client.query(
+        'INSERT INTO precios_historicos (insumo_id, proveedor_id, precio_nuevo, fecha) VALUES ($1, $2, $3, $4)',
+        [ph.insumoId, ph.proveedorId, ph.precio, ph.fecha]
+      );
+    }
+
+    for (const merma of data.mermas) {
+      await client.query(
+        'INSERT INTO mermas (insumo_id, cantidad, motivo, fecha) VALUES ($1, $2, $3, $4)',
+        [merma.insumoId, merma.cantidad, merma.motivo, merma.fecha]
+      );
+    }
+
+    await client.query('COMMIT');
+    console.log('✅ Datos semilla sincronizados en Neon PostgreSQL');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('❌ Error sincronizando con Neon:', err.message);
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = { buildSeed, syncSeedToNeon };
